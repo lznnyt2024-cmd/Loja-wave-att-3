@@ -1,0 +1,1 @@
+- [Wave Roleplay Store Architecture](wave-store-architecture.md) — full stack decisions: Clerk frontend-only auth, promo logic, new DB tables, pages, codegen command, missing packages.
