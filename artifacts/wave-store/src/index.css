@@ -83,7 +83,7 @@
   --app-font-sans: 'Outfit', sans-serif;
   --app-font-display: 'Bricolage Grotesque', sans-serif;
   --app-font-mono: 'Space Mono', monospace;
-  --radius: 0.625rem;
+  --radius: 0.875rem;
 }
 
 @layer base {

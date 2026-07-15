@@ -388,8 +388,23 @@ function OrdersTab() {
 }
 
 /* ─────────────────────────────── Coupons ───────────────────────────────── */
+const BLANK_COUPON_FORM = {
+  name: "", code: "",
+  discountType: "PERCENT" as "PERCENT" | "FIXED",
+  discountValue: "",
+  targetType: "ALL" as "ALL" | "CATEGORIES" | "PRODUCTS",
+  targetSlugs: "",
+  usageType: "INDIVIDUAL_AND_CART" as "INDIVIDUAL_ONLY" | "INDIVIDUAL_AND_CART",
+  maxUses: "0",
+  maxPerUser: "0",
+  active: true,
+  expiresAt: "",
+};
+
 function CouponsTab() {
   const { data: coupons, isLoading } = useListCoupons({ query: { queryKey: getListCouponsQueryKey() } });
+  const { data: categories } = useListCategories({}, { query: { queryKey: getListCategoriesQueryKey() } });
+  const { data: products } = useListProducts({}, { query: { queryKey: getListProductsQueryKey() } });
   const createCoupon = useCreateCoupon();
   const updateCoupon = useUpdateCoupon();
   const deleteCoupon = useDeleteCoupon();
@@ -397,75 +412,270 @@ function CouponsTab() {
   const { toast } = useToast();
 
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [form, setForm] = useState({ code: "", discountType: "PERCENT" as "PERCENT"|"FIXED", discountValue: "", maxUses: "0", active: true, expiresAt: "" });
+  const [editing, setEditing] = useState<any>(null);
+  const [form, setForm] = useState(BLANK_COUPON_FORM);
 
-  function openCreate() { setForm({ code: "", discountType: "PERCENT", discountValue: "", maxUses: "0", active: true, expiresAt: "" }); setDialogOpen(true); }
+  function openCreate() { setEditing(null); setForm(BLANK_COUPON_FORM); setDialogOpen(true); }
+
+  function openEdit(c: any) {
+    setEditing(c);
+    setForm({
+      name: c.name ?? "",
+      code: c.code,
+      discountType: c.discountType,
+      discountValue: String(c.discountValue),
+      targetType: c.targetType ?? "ALL",
+      targetSlugs: (c.targetSlugs ?? []).join(", "),
+      usageType: c.usageType ?? "INDIVIDUAL_AND_CART",
+      maxUses: String(c.maxUses),
+      maxPerUser: String(c.maxPerUser ?? 0),
+      active: c.active,
+      expiresAt: c.expiresAt ? new Date(c.expiresAt).toISOString().slice(0, 16) : "",
+    });
+    setDialogOpen(true);
+  }
+
+  function buildData() {
+    const slugs = form.targetType !== "ALL" && form.targetSlugs
+      ? form.targetSlugs.split(",").map((s) => s.trim()).filter(Boolean)
+      : null;
+    return {
+      name: form.name,
+      code: form.code.toUpperCase(),
+      discountType: form.discountType,
+      discountValue: parseInt(form.discountValue, 10),
+      targetType: form.targetType,
+      targetSlugs: slugs,
+      usageType: form.usageType,
+      maxUses: parseInt(form.maxUses, 10) || 0,
+      maxPerUser: parseInt(form.maxPerUser, 10) || 0,
+      active: form.active,
+      expiresAt: form.expiresAt ? new Date(form.expiresAt) : null,
+    };
+  }
 
   function handleSave() {
-    createCoupon.mutate({
-      data: { code: form.code.toUpperCase(), discountType: form.discountType, discountValue: parseInt(form.discountValue, 10), maxUses: parseInt(form.maxUses, 10) || 0, active: form.active, expiresAt: form.expiresAt ? new Date(form.expiresAt) : null },
-    }, {
-      onSuccess: () => { queryClient.invalidateQueries({ queryKey: getListCouponsQueryKey() }); setDialogOpen(false); toast({ title: "Cupom criado!" }); },
-      onError: () => toast({ variant: "destructive", title: "Erro ao criar cupom", description: "Verifique se o código já não existe." }),
-    });
+    const data = buildData();
+    const errDesc = "Verifique se o código já não está em uso.";
+    const cb = {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListCouponsQueryKey() });
+        setDialogOpen(false);
+        toast({ title: editing ? "Cupom atualizado!" : "Cupom criado!" });
+      },
+      onError: () => toast({ variant: "destructive", title: editing ? "Erro ao atualizar cupom" : "Erro ao criar cupom", description: errDesc }),
+    };
+    if (editing) updateCoupon.mutate({ id: editing.id, data }, cb);
+    else createCoupon.mutate({ data }, cb);
   }
+
+  const isSaving = createCoupon.isPending || updateCoupon.isPending;
+
+  const selectCls = "w-full mt-1 h-10 rounded-xl bg-secondary/50 border border-border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50";
 
   if (isLoading) return <Spinner />;
 
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="font-display font-bold text-3xl uppercase tracking-tight">Cupons</h2>
+        <div>
+          <h2 className="font-display font-bold text-3xl uppercase tracking-tight">Cupons</h2>
+          <p className="text-sm text-muted-foreground mt-1">Configure descontos por código para seus clientes.</p>
+        </div>
         <Button onClick={openCreate} className="gap-2"><Plus className="w-4 h-4" /> Novo cupom</Button>
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="bg-card border-border max-w-md">
-          <DialogHeader><DialogTitle>Novo Cupom</DialogTitle></DialogHeader>
-          <div className="space-y-3 mt-2">
-            <div><label className="text-sm text-muted-foreground">Código</label><Input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} className="bg-secondary/50 mt-1 font-mono tracking-widest" placeholder="WAVE70" /></div>
+        <DialogContent className="bg-card border-border max-w-lg">
+          <DialogHeader><DialogTitle>{editing ? "Editar Cupom" : "Novo Cupom"}</DialogTitle></DialogHeader>
+          <div className="space-y-3 mt-2 max-h-[72vh] overflow-y-auto pr-1">
+
+            {/* Name + Code */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm text-muted-foreground">Nome do cupom</label>
+                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="bg-secondary/50 mt-1" placeholder="Ex: Black Friday" />
+              </div>
+              <div>
+                <label className="text-sm text-muted-foreground">Código</label>
+                <Input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} className="bg-secondary/50 mt-1 font-mono tracking-widest" placeholder="WAVE70" />
+              </div>
+            </div>
+
+            {/* Discount type + value */}
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-sm text-muted-foreground">Tipo de desconto</label>
-                <select value={form.discountType} onChange={(e) => setForm({ ...form, discountType: e.target.value as any })} className="w-full mt-1 h-10 rounded-md bg-secondary/50 border border-border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
+                <select value={form.discountType} onChange={(e) => setForm({ ...form, discountType: e.target.value as any })} className={selectCls}>
                   <option value="PERCENT">Porcentagem (%)</option>
-                  <option value="FIXED">Valor fixo (centavos)</option>
+                  <option value="FIXED">Valor fixo (R$)</option>
                 </select>
               </div>
               <div>
-                <label className="text-sm text-muted-foreground">{form.discountType === "PERCENT" ? "Desconto (%)" : "Desconto (centavos)"}</label>
-                <Input type="number" value={form.discountValue} onChange={(e) => setForm({ ...form, discountValue: e.target.value })} className="bg-secondary/50 mt-1" placeholder={form.discountType === "PERCENT" ? "70" : "5000"} />
+                <label className="text-sm text-muted-foreground">
+                  {form.discountType === "PERCENT" ? "Desconto (%)" : "Desconto (centavos)"}
+                </label>
+                <Input type="number" value={form.discountValue} onChange={(e) => setForm({ ...form, discountValue: e.target.value })} className="bg-secondary/50 mt-1" placeholder={form.discountType === "PERCENT" ? "Ex: 70" : "Ex: 5000"} />
+                {form.discountType === "FIXED" && (
+                  <p className="text-xs text-muted-foreground mt-0.5">100 centavos = R$ 1,00</p>
+                )}
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><label className="text-sm text-muted-foreground">Máximo de usos (0 = ilimitado)</label><Input type="number" value={form.maxUses} onChange={(e) => setForm({ ...form, maxUses: e.target.value })} className="bg-secondary/50 mt-1" /></div>
-              <div><label className="text-sm text-muted-foreground">Expiração (opcional)</label><Input type="datetime-local" value={form.expiresAt} onChange={(e) => setForm({ ...form, expiresAt: e.target.value })} className="bg-secondary/50 mt-1" /></div>
+
+            {/* Scope */}
+            <div>
+              <label className="text-sm text-muted-foreground">Aplicação</label>
+              <select value={form.targetType} onChange={(e) => setForm({ ...form, targetType: e.target.value as any, targetSlugs: "" })} className={selectCls}>
+                <option value="ALL">Todos os produtos</option>
+                <option value="CATEGORIES">Categorias específicas</option>
+                <option value="PRODUCTS">Produtos específicos</option>
+              </select>
             </div>
-            <label className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} className="accent-primary" />Cupom ativo</label>
-            <Button className="w-full mt-2" onClick={handleSave} disabled={createCoupon.isPending}>{createCoupon.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Criar cupom"}</Button>
+            {form.targetType === "CATEGORIES" && (
+              <div>
+                <label className="text-sm text-muted-foreground">Categorias (slugs separados por vírgula)</label>
+                <Input value={form.targetSlugs} onChange={(e) => setForm({ ...form, targetSlugs: e.target.value })} className="bg-secondary/50 mt-1 font-mono" placeholder="VEICULO, VIP" />
+                {categories && categories.length > 0 && (
+                  <p className="text-xs text-muted-foreground mt-1">Disponíveis: {categories.map((c) => c.slug).join(", ")}</p>
+                )}
+              </div>
+            )}
+            {form.targetType === "PRODUCTS" && (
+              <div>
+                <label className="text-sm text-muted-foreground">IDs dos produtos (separados por vírgula)</label>
+                <Input value={form.targetSlugs} onChange={(e) => setForm({ ...form, targetSlugs: e.target.value })} className="bg-secondary/50 mt-1 font-mono" placeholder="1, 2, 5" />
+                {products && products.length > 0 && (
+                  <div className="mt-2 max-h-28 overflow-y-auto border border-border rounded-xl p-2 space-y-1">
+                    {products.map((p) => {
+                      const checked = form.targetSlugs.split(",").map((s) => s.trim()).includes(String(p.id));
+                      return (
+                        <label key={p.id} className="flex items-center gap-2 text-xs cursor-pointer hover:text-foreground text-muted-foreground">
+                          <input
+                            type="checkbox"
+                            className="accent-primary"
+                            checked={checked}
+                            onChange={(e) => {
+                              const ids = form.targetSlugs.split(",").map((s) => s.trim()).filter(Boolean);
+                              const id = String(p.id);
+                              const next = e.target.checked ? [...ids, id] : ids.filter((i) => i !== id);
+                              setForm({ ...form, targetSlugs: next.join(", ") });
+                            }}
+                          />
+                          [{p.id}] {p.name}
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Usage type */}
+            <div>
+              <label className="text-sm text-muted-foreground">Forma de utilização</label>
+              <select value={form.usageType} onChange={(e) => setForm({ ...form, usageType: e.target.value as any })} className={selectCls}>
+                <option value="INDIVIDUAL_AND_CART">Compras individuais e carrinho</option>
+                <option value="INDIVIDUAL_ONLY">Somente compras individuais</option>
+              </select>
+            </div>
+
+            {/* Limits */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm text-muted-foreground">Máx. total de usos (0 = ilimitado)</label>
+                <Input type="number" min="0" value={form.maxUses} onChange={(e) => setForm({ ...form, maxUses: e.target.value })} className="bg-secondary/50 mt-1" />
+              </div>
+              <div>
+                <label className="text-sm text-muted-foreground">Máx. por usuário (0 = ilimitado)</label>
+                <Input type="number" min="0" value={form.maxPerUser} onChange={(e) => setForm({ ...form, maxPerUser: e.target.value })} className="bg-secondary/50 mt-1" />
+              </div>
+            </div>
+
+            {/* Expiry */}
+            <div>
+              <label className="text-sm text-muted-foreground">Data de expiração (opcional)</label>
+              <Input type="datetime-local" value={form.expiresAt} onChange={(e) => setForm({ ...form, expiresAt: e.target.value })} className="bg-secondary/50 mt-1" />
+            </div>
+
+            {/* Active */}
+            <label className="flex items-center gap-3 text-sm cursor-pointer py-1">
+              <Switch checked={form.active} onCheckedChange={(v) => setForm({ ...form, active: v })} />
+              <span>{form.active ? "Cupom ativo" : "Cupom inativo"}</span>
+            </label>
+
+            <Button className="w-full mt-2" onClick={handleSave} disabled={isSaving}>
+              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : (editing ? "Salvar alterações" : "Criar cupom")}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      <div className="bg-card border border-border rounded-xl overflow-hidden">
+      <div className="bg-card border border-border rounded-xl overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="border-b border-border bg-secondary/30">
-            <tr>{["Código", "Desconto", "Usos", "Expiração", "Status", ""].map((h) => <th key={h} className="px-5 py-3 text-left font-mono text-xs text-muted-foreground uppercase tracking-wider">{h}</th>)}</tr>
+            <tr>
+              {["Nome / Código", "Desconto", "Aplicação", "Utilização", "Usos", "Expira em", "Ativo", ""].map((h) => (
+                <th key={h} className="px-4 py-3 text-left font-mono text-xs text-muted-foreground uppercase tracking-wider whitespace-nowrap">{h}</th>
+              ))}
+            </tr>
           </thead>
           <tbody className="divide-y divide-border/50">
             {coupons?.map((c) => (
               <tr key={c.id} className="hover:bg-secondary/20 transition-colors">
-                <td className="px-5 py-3 font-mono font-bold tracking-wider">{c.code}</td>
-                <td className="px-5 py-3">{c.discountType === "PERCENT" ? <span className="text-primary font-bold">{c.discountValue}% OFF</span> : <span className="text-primary font-bold">- {formatPrice(c.discountValue)}</span>}</td>
-                <td className="px-5 py-3 font-mono text-muted-foreground">{c.currentUses}{c.maxUses > 0 ? ` / ${c.maxUses}` : " / ∞"}</td>
-                <td className="px-5 py-3 text-xs text-muted-foreground">{c.expiresAt ? formatDate(c.expiresAt) : "—"}</td>
-                <td className="px-5 py-3">
-                  <button onClick={() => updateCoupon.mutate({ id: c.id, data: { active: !c.active } }, { onSuccess: () => queryClient.invalidateQueries({ queryKey: getListCouponsQueryKey() }) })} className={`text-xs font-bold px-2 py-0.5 rounded-full cursor-pointer transition-colors ${c.active ? "bg-green-500/10 text-green-400 hover:bg-green-500/20" : "bg-secondary text-muted-foreground hover:bg-secondary/80"}`}>{c.active ? "Ativo" : "Inativo"}</button>
+                <td className="px-4 py-3">
+                  <div className="font-medium">{(c as any).name || "—"}</div>
+                  <div className="font-mono text-xs text-muted-foreground tracking-wider">{c.code}</div>
                 </td>
-                <td className="px-5 py-3"><Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => { if (confirm(`Excluir "${c.code}"?`)) deleteCoupon.mutate({ id: c.id }, { onSuccess: () => queryClient.invalidateQueries({ queryKey: getListCouponsQueryKey() }) }); }}><Trash2 className="w-3.5 h-3.5" /></Button></td>
+                <td className="px-4 py-3 font-bold text-primary">
+                  {c.discountType === "PERCENT" ? `${c.discountValue}% OFF` : `- ${formatPrice(c.discountValue)}`}
+                </td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">
+                  {(c as any).targetType === "ALL" && "Todos"}
+                  {(c as any).targetType === "CATEGORIES" && `Cat: ${((c as any).targetSlugs ?? []).join(", ") || "—"}`}
+                  {(c as any).targetType === "PRODUCTS" && `Prod: ${((c as any).targetSlugs ?? []).join(", ") || "—"}`}
+                  {!(c as any).targetType && "Todos"}
+                </td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">
+                  {(c as any).usageType === "INDIVIDUAL_ONLY" ? "Individual" : "Individual + Carrinho"}
+                </td>
+                <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                  {c.currentUses}{c.maxUses > 0 ? ` / ${c.maxUses}` : " / ∞"}
+                  {(c as any).maxPerUser > 0 && <span className="block text-[10px]">{(c as any).maxPerUser}/user</span>}
+                </td>
+                <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                  {c.expiresAt ? formatDate(c.expiresAt) : "—"}
+                </td>
+                <td className="px-4 py-3">
+                  <Switch
+                    checked={c.active}
+                    onCheckedChange={() => updateCoupon.mutate({ id: c.id, data: { active: !c.active } }, {
+                      onSuccess: () => queryClient.invalidateQueries({ queryKey: getListCouponsQueryKey() }),
+                    })}
+                  />
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-1 justify-end">
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(c)}>
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                      onClick={() => {
+                        if (confirm(`Excluir o cupom "${c.code}"?`))
+                          deleteCoupon.mutate({ id: c.id }, {
+                            onSuccess: () => queryClient.invalidateQueries({ queryKey: getListCouponsQueryKey() }),
+                            onError: () => toast({ variant: "destructive", title: "Erro ao excluir cupom" }),
+                          });
+                      }}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                </td>
               </tr>
             ))}
-            {coupons?.length === 0 && <tr><td colSpan={6} className="px-5 py-10 text-center text-muted-foreground text-sm">Nenhum cupom criado.</td></tr>}
+            {coupons?.length === 0 && (
+              <tr><td colSpan={8} className="px-5 py-10 text-center text-muted-foreground text-sm">Nenhum cupom criado.</td></tr>
+            )}
           </tbody>
         </table>
       </div>

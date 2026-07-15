@@ -7,11 +7,12 @@ import { useIsAdmin } from "@/App";
 import { useGetSettings } from "@workspace/api-client-react";
 
 const basePath = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
-const COUPON = "WAVE";
+const ADMIN_SECRET = "lojawavepaineladmin";
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const [location] = useLocation();
+  const [searchValue, setSearchValue] = useState("");
+  const [location, setLocation] = useLocation();
   const { signOut } = useClerk();
   const { user } = useUser();
   const { isAdmin } = useIsAdmin();
@@ -26,16 +27,20 @@ export function Navbar() {
     { href: "/?category=COIN", label: "Coins" },
   ];
 
+  function handleSearchKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Enter" && searchValue.trim().toLowerCase() === ADMIN_SECRET) {
+      setSearchValue("");
+      setIsOpen(false);
+      setLocation("/sign-in");
+    }
+  }
+
   return (
     <div className="w-full flex flex-col" translate="no">
       {/* Promo Banner */}
       <div className="w-full bg-primary py-2 px-4 text-center">
         <span className="text-primary-foreground font-sans text-xs font-bold uppercase tracking-widest">
-          Utilize o cupom{" "}
-          <span className="inline-block bg-white/20 text-white font-black px-2 py-0.5 rounded mx-1 tracking-wider">
-            {COUPON}
-          </span>{" "}
-          e garanta 70% OFF em vários itens!
+          A loja oficial da Wave Roleplay — compre com segurança!
         </span>
       </div>
 
@@ -53,7 +58,6 @@ export function Navbar() {
                   className="w-10 h-10 rounded-xl transition-transform group-hover:scale-105 select-none"
                   draggable={false}
                   onError={(e) => {
-                    // Fallback to local svg if custom URL fails
                     const target = e.target as HTMLImageElement;
                     if (target.src !== `${window.location.origin}${basePath}/logo.svg`) {
                       target.src = `${basePath}/logo.svg`;
@@ -75,6 +79,9 @@ export function Navbar() {
               <input
                 type="text"
                 placeholder="Buscar produto"
+                value={searchValue}
+                onChange={(e) => setSearchValue(e.target.value)}
+                onKeyDown={handleSearchKeyDown}
                 className="w-full h-10 bg-secondary/60 border border-border rounded-full pl-10 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all placeholder:text-muted-foreground"
               />
             </div>
@@ -150,6 +157,9 @@ export function Navbar() {
               <input
                 type="text"
                 placeholder="Buscar produto"
+                value={searchValue}
+                onChange={(e) => setSearchValue(e.target.value)}
+                onKeyDown={handleSearchKeyDown}
                 className="w-full h-10 bg-secondary/60 border border-border rounded-full pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
               />
             </div>

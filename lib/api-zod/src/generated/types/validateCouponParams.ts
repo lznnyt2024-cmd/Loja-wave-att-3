@@ -9,4 +9,6 @@
 export type ValidateCouponParams = {
 code: string;
 priceCents: number;
+productId?: number;
+category?: string;
 };

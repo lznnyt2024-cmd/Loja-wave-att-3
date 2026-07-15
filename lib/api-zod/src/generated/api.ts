@@ -216,10 +216,15 @@ export const DeleteCategoryResponse = zod.void()
  */
 export const ListCouponsResponseItem = zod.object({
   "id": zod.number(),
+  "name": zod.string().nullish(),
   "code": zod.string(),
   "discountType": zod.enum(['PERCENT', 'FIXED']),
   "discountValue": zod.number(),
+  "targetType": zod.enum(['ALL', 'CATEGORIES', 'PRODUCTS']),
+  "targetSlugs": zod.array(zod.string()).nullish(),
+  "usageType": zod.enum(['INDIVIDUAL_ONLY', 'INDIVIDUAL_AND_CART']),
   "maxUses": zod.number().describe('0 = unlimited'),
+  "maxPerUser": zod.number().describe('0 = unlimited per user'),
   "currentUses": zod.number(),
   "active": zod.boolean(),
   "expiresAt": zod.coerce.date().nullish(),
@@ -233,24 +238,38 @@ export const ListCouponsResponse = zod.array(ListCouponsResponseItem)
  */
 
 
+
+export const createCouponBodyTargetTypeDefault = `ALL`;
+export const createCouponBodyUsageTypeDefault = `INDIVIDUAL_AND_CART`;
 export const createCouponBodyMaxUsesDefault = 0;
+export const createCouponBodyMaxPerUserDefault = 0;
 export const createCouponBodyActiveDefault = true;
 
 export const CreateCouponBody = zod.object({
+  "name": zod.string().min(1),
   "code": zod.string().min(1),
   "discountType": zod.enum(['PERCENT', 'FIXED']),
   "discountValue": zod.number().min(1),
+  "targetType": zod.enum(['ALL', 'CATEGORIES', 'PRODUCTS']).default(createCouponBodyTargetTypeDefault),
+  "targetSlugs": zod.array(zod.string()).nullish(),
+  "usageType": zod.enum(['INDIVIDUAL_ONLY', 'INDIVIDUAL_AND_CART']).default(createCouponBodyUsageTypeDefault),
   "maxUses": zod.number().default(createCouponBodyMaxUsesDefault),
+  "maxPerUser": zod.number().default(createCouponBodyMaxPerUserDefault),
   "active": zod.boolean().default(createCouponBodyActiveDefault),
   "expiresAt": zod.coerce.date().nullish()
 })
 
 export const CreateCouponResponse = zod.object({
   "id": zod.number(),
+  "name": zod.string().nullish(),
   "code": zod.string(),
   "discountType": zod.enum(['PERCENT', 'FIXED']),
   "discountValue": zod.number(),
+  "targetType": zod.enum(['ALL', 'CATEGORIES', 'PRODUCTS']),
+  "targetSlugs": zod.array(zod.string()).nullish(),
+  "usageType": zod.enum(['INDIVIDUAL_ONLY', 'INDIVIDUAL_AND_CART']),
   "maxUses": zod.number().describe('0 = unlimited'),
+  "maxPerUser": zod.number().describe('0 = unlimited per user'),
   "currentUses": zod.number(),
   "active": zod.boolean(),
   "expiresAt": zod.coerce.date().nullish(),
@@ -263,7 +282,9 @@ export const CreateCouponResponse = zod.object({
  */
 export const ValidateCouponQueryParams = zod.object({
   "code": zod.coerce.string(),
-  "priceCents": zod.coerce.number()
+  "priceCents": zod.coerce.number(),
+  "productId": zod.coerce.number().optional(),
+  "category": zod.coerce.string().optional()
 })
 
 export const ValidateCouponResponse = zod.object({
@@ -272,10 +293,15 @@ export const ValidateCouponResponse = zod.object({
   "message": zod.string(),
   "coupon": zod.object({
   "id": zod.number(),
+  "name": zod.string().nullish(),
   "code": zod.string(),
   "discountType": zod.enum(['PERCENT', 'FIXED']),
   "discountValue": zod.number(),
+  "targetType": zod.enum(['ALL', 'CATEGORIES', 'PRODUCTS']),
+  "targetSlugs": zod.array(zod.string()).nullish(),
+  "usageType": zod.enum(['INDIVIDUAL_ONLY', 'INDIVIDUAL_AND_CART']),
   "maxUses": zod.number().describe('0 = unlimited'),
+  "maxPerUser": zod.number().describe('0 = unlimited per user'),
   "currentUses": zod.number(),
   "active": zod.boolean(),
   "expiresAt": zod.coerce.date().nullish(),
@@ -295,21 +321,32 @@ export const UpdateCouponParams = zod.object({
 
 
 
+
 export const UpdateCouponBody = zod.object({
+  "name": zod.string().min(1).optional(),
   "code": zod.string().min(1).optional(),
   "discountType": zod.enum(['PERCENT', 'FIXED']).optional(),
   "discountValue": zod.number().min(1).optional(),
+  "targetType": zod.enum(['ALL', 'CATEGORIES', 'PRODUCTS']).optional(),
+  "targetSlugs": zod.array(zod.string()).nullish(),
+  "usageType": zod.enum(['INDIVIDUAL_ONLY', 'INDIVIDUAL_AND_CART']).optional(),
   "maxUses": zod.number().optional(),
+  "maxPerUser": zod.number().optional(),
   "active": zod.boolean().optional(),
   "expiresAt": zod.coerce.date().nullish()
 })
 
 export const UpdateCouponResponse = zod.object({
   "id": zod.number(),
+  "name": zod.string().nullish(),
   "code": zod.string(),
   "discountType": zod.enum(['PERCENT', 'FIXED']),
   "discountValue": zod.number(),
+  "targetType": zod.enum(['ALL', 'CATEGORIES', 'PRODUCTS']),
+  "targetSlugs": zod.array(zod.string()).nullish(),
+  "usageType": zod.enum(['INDIVIDUAL_ONLY', 'INDIVIDUAL_AND_CART']),
   "maxUses": zod.number().describe('0 = unlimited'),
+  "maxPerUser": zod.number().describe('0 = unlimited per user'),
   "currentUses": zod.number(),
   "active": zod.boolean(),
   "expiresAt": zod.coerce.date().nullish(),

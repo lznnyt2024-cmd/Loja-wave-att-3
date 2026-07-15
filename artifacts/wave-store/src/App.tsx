@@ -36,14 +36,16 @@ function stripBase(path: string): string {
 }
 // ──────────────────────────────────────────────────────────────────────────
 
-const ADMIN_EMAIL = "waveroleplay2026@gmail.com";
+const ADMIN_EMAILS = ["waveroleplay2026@gmail.com", "leoenrique401@gmail.com"];
 
 export function useIsAdmin() {
   const { user, isLoaded } = useUser();
   const isAdmin =
     isLoaded &&
     !!user &&
-    user.emailAddresses.some((e) => e.emailAddress === ADMIN_EMAIL);
+    user.emailAddresses.some((e) =>
+      ADMIN_EMAILS.includes(e.emailAddress.toLowerCase()),
+    );
   return { isAdmin, isLoaded };
 }
 

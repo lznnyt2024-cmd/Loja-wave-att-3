@@ -6,14 +6,22 @@
  * OpenAPI spec version: 0.3.0
  */
 import type { CouponUpdateDiscountType } from './couponUpdateDiscountType';
+import type { CouponUpdateTargetType } from './couponUpdateTargetType';
+import type { CouponUpdateUsageType } from './couponUpdateUsageType';
 
 export interface CouponUpdate {
+  /** @minLength 1 */
+  name?: string;
   /** @minLength 1 */
   code?: string;
   discountType?: CouponUpdateDiscountType;
   /** @minimum 1 */
   discountValue?: number;
+  targetType?: CouponUpdateTargetType;
+  targetSlugs?: string[] | null;
+  usageType?: CouponUpdateUsageType;
   maxUses?: number;
+  maxPerUser?: number;
   active?: boolean;
   expiresAt?: Date | null;
 }

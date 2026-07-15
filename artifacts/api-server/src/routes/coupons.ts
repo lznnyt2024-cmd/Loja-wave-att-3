@@ -28,7 +28,7 @@ router.get("/coupons/validate", async (req, res) => {
     return;
   }
 
-  const { code, priceCents } = query.data;
+  const { code, priceCents, productId, category } = query.data;
 
   const [coupon] = await db
     .select()
@@ -36,11 +36,11 @@ router.get("/coupons/validate", async (req, res) => {
     .where(eq(couponsTable.code, code.toUpperCase()));
 
   if (!coupon) {
-    res.json({ valid: false, discountCents: 0, message: "Cupom não encontrado.", coupon: null });
+    res.json({ valid: false, discountCents: 0, message: "Cupom inválido.", coupon: null });
     return;
   }
   if (!coupon.active) {
-    res.json({ valid: false, discountCents: 0, message: "Cupom desativado.", coupon: null });
+    res.json({ valid: false, discountCents: 0, message: "Cupom inativo.", coupon: null });
     return;
   }
   if (coupon.expiresAt && coupon.expiresAt < new Date()) {
@@ -52,6 +52,22 @@ router.get("/coupons/validate", async (req, res) => {
     return;
   }
 
+  // Scope enforcement
+  if (coupon.targetType === "PRODUCTS") {
+    const slugs = coupon.targetSlugs ?? [];
+    if (!productId || !slugs.includes(String(productId))) {
+      res.json({ valid: false, discountCents: 0, message: "Cupom não aplicável a este produto.", coupon: null });
+      return;
+    }
+  }
+  if (coupon.targetType === "CATEGORIES") {
+    const slugs = coupon.targetSlugs ?? [];
+    if (!category || !slugs.includes(category)) {
+      res.json({ valid: false, discountCents: 0, message: "Cupom não aplicável a esta categoria.", coupon: null });
+      return;
+    }
+  }
+
   let discountCents = 0;
   if (coupon.discountType === "PERCENT") {
     discountCents = Math.round((priceCents * coupon.discountValue) / 100);
@@ -59,10 +75,15 @@ router.get("/coupons/validate", async (req, res) => {
     discountCents = Math.min(coupon.discountValue, priceCents);
   }
 
+  const label =
+    coupon.discountType === "PERCENT"
+      ? `${coupon.discountValue}% de desconto`
+      : `R$ ${(coupon.discountValue / 100).toFixed(2)} de desconto`;
+
   res.json({
     valid: true,
     discountCents,
-    message: `Cupom aplicado! ${coupon.discountType === "PERCENT" ? `${coupon.discountValue}% de desconto` : `R$ ${(coupon.discountValue / 100).toFixed(2)} de desconto`}`,
+    message: `Cupom aplicado! ${label}`,
     coupon,
   });
 });
@@ -71,29 +92,36 @@ router.get("/coupons/validate", async (req, res) => {
 router.post("/coupons", async (req, res) => {
   const body = CreateCouponBody.safeParse(req.body);
   if (!body.success) {
-    res.status(400).json({ error: "Invalid request body", details: body.error.flatten() });
+    res.status(400).json({ error: "Dados inválidos", details: body.error.flatten() });
     return;
   }
 
-  // Normalize code to uppercase
-  const [created] = await db
-    .insert(couponsTable)
-    .values({ ...body.data, code: body.data.code.toUpperCase() })
-    .returning();
-  res.status(201).json(created);
+  try {
+    const [created] = await db
+      .insert(couponsTable)
+      .values({ ...body.data, code: body.data.code.toUpperCase() })
+      .returning();
+    res.status(201).json(created);
+  } catch (err: any) {
+    if (err.code === "23505") {
+      res.status(409).json({ error: "duplicate_code", message: "Este código de cupom já está em uso." });
+    } else {
+      throw err;
+    }
+  }
 });
 
 // PATCH /coupons/:id
 router.patch("/coupons/:id", async (req, res) => {
   const params = UpdateCouponParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: "Invalid coupon ID" });
+    res.status(400).json({ error: "ID inválido" });
     return;
   }
 
   const body = UpdateCouponBody.safeParse(req.body);
   if (!body.success) {
-    res.status(400).json({ error: "Invalid request body", details: body.error.flatten() });
+    res.status(400).json({ error: "Dados inválidos", details: body.error.flatten() });
     return;
   }
 
@@ -102,25 +130,33 @@ router.patch("/coupons/:id", async (req, res) => {
     ...(body.data.code ? { code: body.data.code.toUpperCase() } : {}),
   };
 
-  const [updated] = await db
-    .update(couponsTable)
-    .set(updateData)
-    .where(eq(couponsTable.id, params.data.id))
-    .returning();
+  try {
+    const [updated] = await db
+      .update(couponsTable)
+      .set(updateData)
+      .where(eq(couponsTable.id, params.data.id))
+      .returning();
 
-  if (!updated) {
-    res.status(404).json({ error: "Coupon not found" });
-    return;
+    if (!updated) {
+      res.status(404).json({ error: "Cupom não encontrado" });
+      return;
+    }
+
+    res.json(updated);
+  } catch (err: any) {
+    if (err.code === "23505") {
+      res.status(409).json({ error: "duplicate_code", message: "Este código de cupom já está em uso." });
+    } else {
+      throw err;
+    }
   }
-
-  res.json(updated);
 });
 
 // DELETE /coupons/:id
 router.delete("/coupons/:id", async (req, res) => {
   const params = DeleteCouponParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: "Invalid coupon ID" });
+    res.status(400).json({ error: "ID inválido" });
     return;
   }
 
@@ -130,7 +166,7 @@ router.delete("/coupons/:id", async (req, res) => {
     .returning();
 
   if (!deleted) {
-    res.status(404).json({ error: "Coupon not found" });
+    res.status(404).json({ error: "Cupom não encontrado" });
     return;
   }
 

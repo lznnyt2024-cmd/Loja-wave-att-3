@@ -79,13 +79,36 @@ export const CouponDiscountType = {
   FIXED: 'FIXED',
 } as const;
 
+export type CouponTargetType = typeof CouponTargetType[keyof typeof CouponTargetType];
+
+
+export const CouponTargetType = {
+  ALL: 'ALL',
+  CATEGORIES: 'CATEGORIES',
+  PRODUCTS: 'PRODUCTS',
+} as const;
+
+export type CouponUsageType = typeof CouponUsageType[keyof typeof CouponUsageType];
+
+
+export const CouponUsageType = {
+  INDIVIDUAL_ONLY: 'INDIVIDUAL_ONLY',
+  INDIVIDUAL_AND_CART: 'INDIVIDUAL_AND_CART',
+} as const;
+
 export interface Coupon {
   id: number;
+  name?: string | null;
   code: string;
   discountType: CouponDiscountType;
   discountValue: number;
+  targetType: CouponTargetType;
+  targetSlugs?: string[] | null;
+  usageType: CouponUsageType;
   /** 0 = unlimited */
   maxUses: number;
+  /** 0 = unlimited per user */
+  maxPerUser: number;
   currentUses: number;
   active: boolean;
   expiresAt?: string | null;
@@ -100,13 +123,36 @@ export const CouponInputDiscountType = {
   FIXED: 'FIXED',
 } as const;
 
+export type CouponInputTargetType = typeof CouponInputTargetType[keyof typeof CouponInputTargetType];
+
+
+export const CouponInputTargetType = {
+  ALL: 'ALL',
+  CATEGORIES: 'CATEGORIES',
+  PRODUCTS: 'PRODUCTS',
+} as const;
+
+export type CouponInputUsageType = typeof CouponInputUsageType[keyof typeof CouponInputUsageType];
+
+
+export const CouponInputUsageType = {
+  INDIVIDUAL_ONLY: 'INDIVIDUAL_ONLY',
+  INDIVIDUAL_AND_CART: 'INDIVIDUAL_AND_CART',
+} as const;
+
 export interface CouponInput {
+  /** @minLength 1 */
+  name: string;
   /** @minLength 1 */
   code: string;
   discountType: CouponInputDiscountType;
   /** @minimum 1 */
   discountValue: number;
+  targetType?: CouponInputTargetType;
+  targetSlugs?: string[] | null;
+  usageType?: CouponInputUsageType;
   maxUses?: number;
+  maxPerUser?: number;
   active?: boolean;
   expiresAt?: string | null;
 }
@@ -119,13 +165,36 @@ export const CouponUpdateDiscountType = {
   FIXED: 'FIXED',
 } as const;
 
+export type CouponUpdateTargetType = typeof CouponUpdateTargetType[keyof typeof CouponUpdateTargetType];
+
+
+export const CouponUpdateTargetType = {
+  ALL: 'ALL',
+  CATEGORIES: 'CATEGORIES',
+  PRODUCTS: 'PRODUCTS',
+} as const;
+
+export type CouponUpdateUsageType = typeof CouponUpdateUsageType[keyof typeof CouponUpdateUsageType];
+
+
+export const CouponUpdateUsageType = {
+  INDIVIDUAL_ONLY: 'INDIVIDUAL_ONLY',
+  INDIVIDUAL_AND_CART: 'INDIVIDUAL_AND_CART',
+} as const;
+
 export interface CouponUpdate {
+  /** @minLength 1 */
+  name?: string;
   /** @minLength 1 */
   code?: string;
   discountType?: CouponUpdateDiscountType;
   /** @minimum 1 */
   discountValue?: number;
+  targetType?: CouponUpdateTargetType;
+  targetSlugs?: string[] | null;
+  usageType?: CouponUpdateUsageType;
   maxUses?: number;
+  maxPerUser?: number;
   active?: boolean;
   expiresAt?: string | null;
 }
@@ -311,5 +380,7 @@ includeInactive?: boolean;
 export type ValidateCouponParams = {
 code: string;
 priceCents: number;
+productId?: number;
+category?: string;
 };
 

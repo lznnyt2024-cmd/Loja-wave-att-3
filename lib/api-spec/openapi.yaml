@@ -263,6 +263,16 @@ paths:
           required: true
           schema:
             type: integer
+        - name: productId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
       responses:
         "200":
           description: Validation result
@@ -644,10 +654,13 @@ components:
 
     Coupon:
       type: object
-      required: [id, code, discountType, discountValue, maxUses, currentUses, active, createdAt]
+      required: [id, code, discountType, discountValue, targetType, usageType, maxUses, maxPerUser, currentUses, active, createdAt]
       properties:
         id:
           type: integer
+        name:
+          type: string
+          nullable: true
         code:
           type: string
         discountType:
@@ -655,9 +668,23 @@ components:
           enum: [PERCENT, FIXED]
         discountValue:
           type: integer
+        targetType:
+          type: string
+          enum: [ALL, CATEGORIES, PRODUCTS]
+        targetSlugs:
+          type: array
+          items:
+            type: string
+          nullable: true
+        usageType:
+          type: string
+          enum: [INDIVIDUAL_ONLY, INDIVIDUAL_AND_CART]
         maxUses:
           type: integer
           description: "0 = unlimited"
+        maxPerUser:
+          type: integer
+          description: "0 = unlimited per user"
         currentUses:
           type: integer
         active:
@@ -672,8 +699,11 @@ components:
 
     CouponInput:
       type: object
-      required: [code, discountType, discountValue]
+      required: [name, code, discountType, discountValue]
       properties:
+        name:
+          type: string
+          minLength: 1
         code:
           type: string
           minLength: 1
@@ -683,7 +713,23 @@ components:
         discountValue:
           type: integer
           minimum: 1
+        targetType:
+          type: string
+          enum: [ALL, CATEGORIES, PRODUCTS]
+          default: ALL
+        targetSlugs:
+          type: array
+          items:
+            type: string
+          nullable: true
+        usageType:
+          type: string
+          enum: [INDIVIDUAL_ONLY, INDIVIDUAL_AND_CART]
+          default: INDIVIDUAL_AND_CART
         maxUses:
+          type: integer
+          default: 0
+        maxPerUser:
           type: integer
           default: 0
         active:
@@ -697,6 +743,9 @@ components:
     CouponUpdate:
       type: object
       properties:
+        name:
+          type: string
+          minLength: 1
         code:
           type: string
           minLength: 1
@@ -706,7 +755,20 @@ components:
         discountValue:
           type: integer
           minimum: 1
+        targetType:
+          type: string
+          enum: [ALL, CATEGORIES, PRODUCTS]
+        targetSlugs:
+          type: array
+          items:
+            type: string
+          nullable: true
+        usageType:
+          type: string
+          enum: [INDIVIDUAL_ONLY, INDIVIDUAL_AND_CART]
         maxUses:
+          type: integer
+        maxPerUser:
           type: integer
         active:
           type: boolean

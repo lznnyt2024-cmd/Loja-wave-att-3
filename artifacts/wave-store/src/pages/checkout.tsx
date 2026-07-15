@@ -82,7 +82,12 @@ export default function Checkout() {
     if (!couponInput.trim() || !product) return;
     setValidating(true);
     try {
-      const data = await validateCoupon({ code: couponInput.trim(), priceCents: product.priceCents * quantity });
+      const data = await validateCoupon({
+        code: couponInput.trim(),
+        priceCents: product.priceCents * quantity,
+        productId: product.id,
+        category: product.category,
+      } as any);
       if (data.valid) {
         setAppliedCoupon(couponInput.trim().toUpperCase());
         setDiscountCents(data.discountCents);
