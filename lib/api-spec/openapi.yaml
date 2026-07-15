@@ -1006,10 +1006,16 @@ components:
         logoUrl:
           type: string
           nullable: true
+        bannerText:
+          type: string
+          nullable: true
 
     StoreSettingsInput:
       type: object
       properties:
         logoUrl:
+          type: string
+          nullable: true
+        bannerText:
           type: string
           nullable: true

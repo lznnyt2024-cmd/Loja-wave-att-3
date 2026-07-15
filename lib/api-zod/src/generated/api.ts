@@ -625,7 +625,8 @@ export const DeletePromotionResponse = zod.void()
  * @summary Get store settings
  */
 export const GetSettingsResponse = zod.object({
-  "logoUrl": zod.string().nullable()
+  "logoUrl": zod.string().nullable(),
+  "bannerText": zod.string().nullish()
 })
 
 
@@ -633,11 +634,13 @@ export const GetSettingsResponse = zod.object({
  * @summary Update store settings
  */
 export const UpdateSettingsBody = zod.object({
-  "logoUrl": zod.string().nullish()
+  "logoUrl": zod.string().nullish(),
+  "bannerText": zod.string().nullish()
 })
 
 export const UpdateSettingsResponse = zod.object({
-  "logoUrl": zod.string().nullable()
+  "logoUrl": zod.string().nullable(),
+  "bannerText": zod.string().nullish()
 })
 
 

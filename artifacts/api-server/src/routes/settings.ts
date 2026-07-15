@@ -24,18 +24,25 @@ async function setSetting(key: string, value: string | null): Promise<void> {
 
 // GET /settings
 router.get("/settings", async (_req, res) => {
-  const logoUrl = await getSetting("logoUrl");
-  res.json({ logoUrl });
+  const [logoUrl, bannerText] = await Promise.all([
+    getSetting("logoUrl"),
+    getSetting("bannerText"),
+  ]);
+  res.json({ logoUrl, bannerText });
 });
 
 // PATCH /settings
 router.patch("/settings", async (req, res) => {
-  const { logoUrl } = req.body;
-  if (logoUrl !== undefined) {
-    await setSetting("logoUrl", logoUrl ?? null);
-  }
-  const updated = await getSetting("logoUrl");
-  res.json({ logoUrl: updated });
+  const { logoUrl, bannerText } = req.body;
+  const ops: Promise<void>[] = [];
+  if (logoUrl !== undefined) ops.push(setSetting("logoUrl", logoUrl ?? null));
+  if (bannerText !== undefined) ops.push(setSetting("bannerText", bannerText ?? null));
+  await Promise.all(ops);
+  const [updatedLogo, updatedBanner] = await Promise.all([
+    getSetting("logoUrl"),
+    getSetting("bannerText"),
+  ]);
+  res.json({ logoUrl: updatedLogo, bannerText: updatedBanner });
 });
 
 export default router;

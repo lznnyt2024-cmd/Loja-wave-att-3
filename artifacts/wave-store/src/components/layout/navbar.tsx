@@ -19,6 +19,7 @@ export function Navbar() {
 
   const { data: settings } = useGetSettings();
   const logoSrc = settings?.logoUrl || `${basePath}/logo.svg`;
+  const bannerText = settings?.bannerText || "A loja oficial da Wave Roleplay — compre com segurança!";
 
   const navLinks = [
     { href: "/", label: "Início" },
@@ -40,7 +41,7 @@ export function Navbar() {
       {/* Promo Banner */}
       <div className="w-full bg-primary py-2 px-4 text-center">
         <span className="text-primary-foreground font-sans text-xs font-bold uppercase tracking-widest">
-          A loja oficial da Wave Roleplay — compre com segurança!
+          {bannerText}
         </span>
       </div>
 

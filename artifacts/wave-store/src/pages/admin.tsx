@@ -62,7 +62,7 @@ export default function AdminDashboard() {
         ))}
       </aside>
 
-      <main className="flex-1 p-6 md:p-10 overflow-x-hidden">
+      <main className="flex-1 p-6 md:p-10 overflow-x-auto">
         {activeTab === "dashboard"  && <DashboardTab />}
         {activeTab === "products"   && <ProductsTab />}
         {activeTab === "categories" && <CategoriesTab />}
@@ -878,23 +878,25 @@ function SettingsTab() {
   const { data: settings, isLoading } = useGetSettings({ query: { queryKey: getGetSettingsQueryKey() } });
   const updateSettings = useUpdateSettings();
 
-  const [logoUrl, setLogoUrl] = useState<string>("");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [bannerText, setBannerText] = useState("");
   const [initialized, setInitialized] = useState(false);
 
   if (!initialized && settings !== undefined) {
     setLogoUrl(settings.logoUrl ?? "");
+    setBannerText(settings.bannerText ?? "");
     setInitialized(true);
   }
 
   function handleSave() {
     updateSettings.mutate(
-      { data: { logoUrl: logoUrl || null } },
+      { data: { logoUrl: logoUrl || null, bannerText: bannerText.trim() || null } },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetSettingsQueryKey() });
-          toast({ title: "Logo atualizado com sucesso!" });
+          toast({ title: "Configurações salvas!" });
         },
-        onError: () => toast({ variant: "destructive", title: "Erro ao salvar logo" }),
+        onError: () => toast({ variant: "destructive", title: "Erro ao salvar configurações" }),
       },
     );
   }
@@ -911,15 +913,37 @@ function SettingsTab() {
         <p className="text-sm text-muted-foreground mt-1">Personalize a aparência da loja.</p>
       </div>
 
+      {/* Banner text */}
+      <div className="bg-card border border-border rounded-xl p-6 space-y-4">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+            <Settings2 className="w-4 h-4 text-primary" />
+          </div>
+          <h3 className="font-display font-bold text-lg uppercase tracking-tight">Faixa do Topo</h3>
+        </div>
+        <div>
+          <label className="text-sm font-medium text-foreground mb-1 block">Texto da faixa azul</label>
+          <Input
+            value={bannerText}
+            onChange={(e) => setBannerText(e.target.value)}
+            className="bg-secondary/50 border-border"
+            placeholder="A loja oficial da Wave Roleplay — compre com segurança!"
+          />
+          <p className="text-xs text-muted-foreground mt-1">
+            Deixe em branco para usar o texto padrão.
+          </p>
+        </div>
+      </div>
+
+      {/* Logo */}
       <div className="bg-card border border-border rounded-xl p-6 space-y-5">
-        <div className="flex items-center gap-3 mb-2">
+        <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
             <Image className="w-4 h-4 text-primary" />
           </div>
           <h3 className="font-display font-bold text-lg uppercase tracking-tight">Logo da Loja</h3>
         </div>
 
-        {/* Preview */}
         <div className="flex items-center gap-5">
           <div className="w-20 h-20 rounded-xl border border-border bg-secondary/30 flex items-center justify-center overflow-hidden flex-shrink-0">
             <img
@@ -952,11 +976,11 @@ function SettingsTab() {
             Suporta PNG, SVG, WebP, etc. A URL deve ser pública e acessível.
           </p>
         </div>
-
-        <Button onClick={handleSave} disabled={updateSettings.isPending} className="gap-2">
-          {updateSettings.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Salvar logo"}
-        </Button>
       </div>
+
+      <Button onClick={handleSave} disabled={updateSettings.isPending} className="gap-2">
+        {updateSettings.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Salvar configurações"}
+      </Button>
     </div>
   );
 }

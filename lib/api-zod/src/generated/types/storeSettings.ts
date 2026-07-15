@@ -8,4 +8,5 @@
 
 export interface StoreSettings {
   logoUrl: string | null;
+  bannerText?: string | null;
 }

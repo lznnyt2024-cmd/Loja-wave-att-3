@@ -361,10 +361,12 @@ export interface PromotionUpdate {
 
 export interface StoreSettings {
   logoUrl: string | null;
+  bannerText?: string | null;
 }
 
 export interface StoreSettingsInput {
   logoUrl?: string | null;
+  bannerText?: string | null;
 }
 
 export type ListProductsParams = {
