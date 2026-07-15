@@ -59,15 +59,12 @@ export default function ProductDetail() {
 
   function handleAddToCart() {
     if (!product) return;
-    // Save to localStorage cart
     const existing = JSON.parse(localStorage.getItem("wave_cart") || "[]") as number[];
     if (!existing.includes(product.id)) {
       localStorage.setItem("wave_cart", JSON.stringify([...existing, product.id]));
+      window.dispatchEvent(new Event("wave_cart_update"));
     }
-    toast({
-      title: "Adicionado ao carrinho!",
-      description: product.name,
-    });
+    toast({ title: "Adicionado ao carrinho!", description: product.name });
   }
 
   if (isLoading) {

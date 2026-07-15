@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { ShoppingCart, Menu, X, Search, CheckCircle2, LogOut } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Show, useClerk, useUser } from "@clerk/react";
 import { useIsAdmin } from "@/App";
@@ -9,6 +9,27 @@ import { useGetSettings } from "@workspace/api-client-react";
 const basePath = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const ADMIN_SECRET = "lojawavepaineladmin";
 
+function useCartCount() {
+  const read = () => {
+    try {
+      const raw = localStorage.getItem("wave_cart");
+      const arr = JSON.parse(raw || "[]");
+      return Array.isArray(arr) ? arr.length : 0;
+    } catch { return 0; }
+  };
+  const [count, setCount] = useState(read);
+  useEffect(() => {
+    const sync = () => setCount(read());
+    window.addEventListener("storage", sync);
+    window.addEventListener("wave_cart_update", sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("wave_cart_update", sync);
+    };
+  }, []);
+  return count;
+}
+
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
@@ -16,6 +37,8 @@ export function Navbar() {
   const { signOut } = useClerk();
   const { user } = useUser();
   const { isAdmin } = useIsAdmin();
+
+  const cartCount = useCartCount();
 
   const { data: settings } = useGetSettings();
   const logoSrc = settings?.logoUrl || `${basePath}/logo.svg`;
@@ -111,12 +134,22 @@ export function Navbar() {
                 </button>
               </Show>
 
-              <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-5 h-10 font-bold tracking-wide shadow-lg shadow-primary/20 transition-all active:scale-95 hidden sm:flex">
-                <ShoppingCart className="w-4 h-4 mr-2" />
+              <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-5 h-10 font-bold tracking-wide shadow-lg shadow-primary/20 transition-all active:scale-95 hidden sm:flex gap-2">
+                <ShoppingCart className="w-4 h-4" />
                 Carrinho
+                {cartCount > 0 && (
+                  <span className="bg-white/25 text-primary-foreground text-xs font-black rounded-full w-5 h-5 flex items-center justify-center leading-none">
+                    {cartCount}
+                  </span>
+                )}
               </Button>
-              <Button size="icon" variant="ghost" className="sm:hidden text-foreground">
+              <Button size="icon" variant="ghost" className="sm:hidden text-foreground relative">
                 <ShoppingCart className="w-5 h-5" />
+                {cartCount > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-[10px] font-black rounded-full w-4 h-4 flex items-center justify-center leading-none">
+                    {cartCount}
+                  </span>
+                )}
               </Button>
 
               <button
