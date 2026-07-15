@@ -100,7 +100,7 @@ const clerkAppearance = {
 function SignInPage() {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-16 bg-background">
-      <SignIn routing="virtual" />
+      <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} />
     </div>
   );
 }
@@ -108,23 +108,30 @@ function SignInPage() {
 function SignUpPage() {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-16 bg-background">
-      <SignUp routing="virtual" />
+      <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
     </div>
   );
 }
 
 /** Clears the React Query cache when the signed-in user changes */
 function ClerkQueryClientCacheInvalidator() {
-  const { user } = useUser();
+  const { addListener } = useClerk();
   const queryClient = useQueryClient();
-  const prevUserId = useRef<string | null>(null);
+  const prevUserIdRef = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
-    if (user?.id !== prevUserId.current) {
-      queryClient.clear();
-      prevUserId.current = user?.id ?? null;
-    }
-  }, [user?.id, queryClient]);
+    const unsubscribe = addListener(({ user }) => {
+      const userId = user?.id ?? null;
+      if (
+        prevUserIdRef.current !== undefined &&
+        prevUserIdRef.current !== userId
+      ) {
+        queryClient.clear();
+      }
+      prevUserIdRef.current = userId;
+    });
+    return unsubscribe;
+  }, [addListener, queryClient]);
 
   return null;
 }
@@ -141,8 +148,8 @@ function Router() {
           <Route path="/product/:id" component={ProductDetail} />
           <Route path="/checkout/:productId" component={Checkout} />
           <Route path="/order/:id" component={OrderStatusPage} />
-          <Route path="/sign-in" component={SignInPage} />
-          <Route path="/sign-up" component={SignUpPage} />
+          <Route path="/sign-in/*?" component={SignInPage} />
+          <Route path="/sign-up/*?" component={SignUpPage} />
           <Route path="/admin">
             {isAdmin ? <AdminDashboard /> : <Redirect to="/" />}
           </Route>
