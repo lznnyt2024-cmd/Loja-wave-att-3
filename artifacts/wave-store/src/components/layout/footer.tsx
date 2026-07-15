@@ -1,16 +1,30 @@
 import { Link } from "wouter";
 import { CheckCircle2 } from "lucide-react";
+import { useGetSettings } from "@workspace/api-client-react";
 
 const basePath = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
 export function Footer() {
+  const { data: settings } = useGetSettings();
+  const logoSrc = settings?.logoUrl || `${basePath}/logo.svg`;
+
   return (
     <footer className="border-t border-border/50 bg-background mt-20" translate="no">
       <div className="container mx-auto px-4 py-14">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
           <div className="col-span-1 md:col-span-2">
             <Link href="/" className="inline-flex items-center gap-3 group mb-6">
-              <img src={`${basePath}/logo.svg`} alt="Wave Roleplay" className="w-10 h-10 rounded-xl" />
+              <img
+                src={logoSrc}
+                alt="Wave Roleplay"
+                className="w-10 h-10 rounded-xl"
+                onError={(e) => {
+                  const t = e.target as HTMLImageElement;
+                  if (t.src !== `${window.location.origin}${basePath}/logo.svg`) {
+                    t.src = `${basePath}/logo.svg`;
+                  }
+                }}
+              />
               <div className="flex items-center gap-1.5">
                 <span className="font-display font-black text-xl uppercase tracking-tighter">Wave Roleplay</span>
                 <CheckCircle2 className="w-4 h-4 text-primary fill-primary/20" />
