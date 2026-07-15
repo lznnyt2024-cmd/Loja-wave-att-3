@@ -834,8 +834,8 @@ function PromotionsTab() {
         </DialogContent>
       </Dialog>
 
-      <div className="bg-card border border-border rounded-xl overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="bg-card border border-border rounded-xl overflow-x-auto">
+        <table className="w-full text-sm min-w-[640px]">
           <thead className="border-b border-border bg-secondary/30">
             <tr>{["Nome", "Desconto", "Aplica em", "Período", "Ativa", ""].map((h) => <th key={h} className="px-5 py-3 text-left font-mono text-xs text-muted-foreground uppercase tracking-wider">{h}</th>)}</tr>
           </thead>

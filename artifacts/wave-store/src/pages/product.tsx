@@ -29,6 +29,15 @@ function calcPromoPrice(priceCents: number, promo: Promotion): number {
   return Math.max(0, priceCents - promo.discountValue);
 }
 
+function CategoryIcon({ category }: { category?: string }) {
+  switch (category) {
+    case "VEICULO": return <Zap className="w-5 h-5" />;
+    case "VIP": return <Star className="w-5 h-5" />;
+    case "COIN": return <Gem className="w-5 h-5" />;
+    default: return <Package className="w-5 h-5" />;
+  }
+}
+
 export default function ProductDetail() {
   const [, params] = useRoute("/product/:id");
   const productId = parseInt(params?.id || "0", 10);
@@ -47,15 +56,6 @@ export default function ProductDetail() {
 
   const promo = product ? getPromoForProduct(product.id, product.category, activePromos) : null;
   const promoPriceCents = promo && product ? calcPromoPrice(product.priceCents, promo) : null;
-
-  const CategoryIcon = ({ category }: { category?: string }) => {
-    switch (category) {
-      case "VEICULO": return <Zap className="w-5 h-5" />;
-      case "VIP": return <Star className="w-5 h-5" />;
-      case "COIN": return <Gem className="w-5 h-5" />;
-      default: return <Package className="w-5 h-5" />;
-    }
-  };
 
   function handleAddToCart() {
     if (!product) return;
