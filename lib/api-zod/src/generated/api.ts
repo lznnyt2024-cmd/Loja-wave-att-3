@@ -238,7 +238,6 @@ export const ListCouponsResponse = zod.array(ListCouponsResponseItem)
  */
 
 
-
 export const createCouponBodyTargetTypeDefault = `ALL`;
 export const createCouponBodyUsageTypeDefault = `INDIVIDUAL_AND_CART`;
 export const createCouponBodyMaxUsesDefault = 0;
@@ -246,7 +245,7 @@ export const createCouponBodyMaxPerUserDefault = 0;
 export const createCouponBodyActiveDefault = true;
 
 export const CreateCouponBody = zod.object({
-  "name": zod.string().min(1),
+  "name": zod.string().nullish(),
   "code": zod.string().min(1),
   "discountType": zod.enum(['PERCENT', 'FIXED']),
   "discountValue": zod.number().min(1),

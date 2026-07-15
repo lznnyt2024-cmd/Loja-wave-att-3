@@ -440,7 +440,7 @@ function CouponsTab() {
       ? form.targetSlugs.split(",").map((s) => s.trim()).filter(Boolean)
       : null;
     return {
-      name: form.name,
+      name: form.name.trim() || null,
       code: form.code.toUpperCase(),
       discountType: form.discountType,
       discountValue: parseInt(form.discountValue, 10),

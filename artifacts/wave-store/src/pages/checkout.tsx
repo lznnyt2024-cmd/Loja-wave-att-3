@@ -30,7 +30,6 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
-import { PixIcon } from "@/components/ui/pix-icon";
 
 const checkoutSchema = z.object({
   customerName: z.string().min(2, "Nome deve ter no mínimo 2 caracteres"),
@@ -47,7 +46,8 @@ export default function Checkout() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
-  const [quantity, setQuantity] = useState(1);
+  const [qtyStr, setQtyStr] = useState("1");
+  const quantity = Math.max(1, Math.min(99, parseInt(qtyStr, 10) || 1));
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
   const [discountCents, setDiscountCents] = useState(0);
@@ -69,13 +69,9 @@ export default function Checkout() {
   const totalCents = Math.max(0, subtotalCents - discountCents);
 
   function adjustQty(delta: number) {
-    setQuantity((q) => Math.max(1, Math.min(99, q + delta)));
+    const next = Math.max(1, Math.min(99, (parseInt(qtyStr, 10) || 1) + delta));
+    setQtyStr(String(next));
     if (appliedCoupon) { setAppliedCoupon(null); setDiscountCents(0); setCouponMessage(null); }
-  }
-
-  function handleQtyInput(v: string) {
-    const n = parseInt(v, 10);
-    if (!isNaN(n)) setQuantity(Math.max(1, Math.min(99, n)));
   }
 
   async function handleApplyCoupon() {
@@ -216,8 +212,12 @@ export default function Checkout() {
                     <Minus className="w-3.5 h-3.5" />
                   </button>
                   <input
-                    type="number" min={1} max={99} value={quantity}
-                    onChange={(e) => handleQtyInput(e.target.value)}
+                    type="number" min={1} max={99} value={qtyStr}
+                    onChange={(e) => setQtyStr(e.target.value)}
+                    onBlur={(e) => {
+                      const n = parseInt(e.target.value, 10);
+                      setQtyStr(String(isNaN(n) || n < 1 ? 1 : Math.min(99, n)));
+                    }}
                     className="w-14 h-10 text-center bg-transparent text-sm font-bold focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                   />
                   <button type="button" onClick={() => adjustQty(1)} className="w-10 h-10 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
@@ -253,7 +253,7 @@ export default function Checkout() {
               type="submit" form="checkout-form" disabled={createOrder.isPending}
               className="w-full h-12 text-base bg-primary hover:bg-primary/90 text-primary-foreground font-bold uppercase tracking-wider rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] gap-2"
             >
-              {createOrder.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : (<><PixIcon className="w-5 h-5" /> Pagar {formatPrice(totalCents)}</>)}
+              {createOrder.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : `Pagar ${formatPrice(totalCents)}`}
             </Button>
 
             <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground/60">

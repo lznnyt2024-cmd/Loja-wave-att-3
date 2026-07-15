@@ -10,8 +10,7 @@ import type { CouponInputTargetType } from './couponInputTargetType';
 import type { CouponInputUsageType } from './couponInputUsageType';
 
 export interface CouponInput {
-  /** @minLength 1 */
-  name: string;
+  name?: string | null;
   /** @minLength 1 */
   code: string;
   discountType: CouponInputDiscountType;

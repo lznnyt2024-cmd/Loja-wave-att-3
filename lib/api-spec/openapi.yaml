@@ -699,11 +699,11 @@ components:
 
     CouponInput:
       type: object
-      required: [name, code, discountType, discountValue]
+      required: [code, discountType, discountValue]
       properties:
         name:
           type: string
-          minLength: 1
+          nullable: true
         code:
           type: string
           minLength: 1

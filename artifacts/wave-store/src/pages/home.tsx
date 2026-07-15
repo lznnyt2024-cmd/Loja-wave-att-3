@@ -3,7 +3,6 @@ import type { Promotion } from "@workspace/api-client-react";
 import { formatPrice } from "@/lib/utils";
 import { Link } from "wouter";
 import { ShoppingCart, ArrowRight } from "lucide-react";
-import { PixIcon } from "@/components/ui/pix-icon";
 
 /** Finds the best active promotion for a product */
 function getPromoForProduct(
@@ -134,9 +133,6 @@ export default function Home() {
                                   {promoBadge(promo)}
                                 </div>
                               )}
-                              <div className="absolute top-2.5 right-2.5 bg-background/70 backdrop-blur-sm rounded-full p-1">
-                                <PixIcon className="w-5 h-5" />
-                              </div>
                             </div>
 
                             {/* Info */}
@@ -157,7 +153,6 @@ export default function Home() {
                                       <span className="font-mono font-black text-lg sm:text-xl text-primary">
                                         {formatPrice(promoPriceCents)}
                                       </span>
-                                      <PixIcon className="w-5 h-5 opacity-80" />
                                     </div>
                                   </>
                                 ) : (
@@ -165,7 +160,6 @@ export default function Home() {
                                     <span className="font-mono font-black text-lg sm:text-xl">
                                       {formatPrice(product.priceCents)}
                                     </span>
-                                    <PixIcon className="w-5 h-5 opacity-80" />
                                   </div>
                                 )}
                                 <p className="text-[11px] text-green-400 font-medium mt-0.5">

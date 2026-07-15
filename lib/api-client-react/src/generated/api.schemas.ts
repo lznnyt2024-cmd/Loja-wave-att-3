@@ -141,8 +141,7 @@ export const CouponInputUsageType = {
 } as const;
 
 export interface CouponInput {
-  /** @minLength 1 */
-  name: string;
+  name?: string | null;
   /** @minLength 1 */
   code: string;
   discountType: CouponInputDiscountType;
